@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Voice Challenge</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --accent: #6d28d9;
+    --text: #1f2937;
+  }
+  * {
+    box-sizing: border-box;
+    font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 36px;
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  p {
+    color: #6b7280;
+    margin: 8px 0 24px;
+    line-height: 1.6;
+    font-size: 1rem;
+  }
+  .warn {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    color: #b91c1c;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.3px;
+  }
+  button:hover {
+    background: #7c3aed;
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Eleven Laps Challenge</h1>
+    <p>Turn your text into a professional voice clip in under 4 minutes.</p>
+  <div class="warn">
+      ⏳ You have 4 minutes to complete this challenge.<br>
+      The timer will start once you press <strong>"Start Challenge"</strong>.
+    </div>
+
+    <button id="startBtn">Start Challenge</button>
+  </div>
+
+<script>
+  document.getElementById("startBtn").addEventListener("click", () => {
+    const t0 = Date.now();        // start time
+    const dur = 4 * 60;           // 4 minutes (seconds)
+    const banner = encodeURIComponent("⚡ Voice Sprint: Turn text into voice in 4 minutes!");
+    window.location.href = `voice.html?t0=${t0}&dur=${dur}&banner=${banner}`;
+  });
+</script>
+</body>
+</html>

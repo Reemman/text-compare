@@ -1,0 +1,8 @@
+scikit-learn
+sentence-transformers
+numpy
+requests
+openai==0.28.1
+PyPDF2
+python-docx
+gradio

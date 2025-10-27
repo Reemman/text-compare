@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Text Comparison — Pro</title>
+  <style>
+    :root{
+      --bg:#ffffff; --text:#0f1222; --muted:#646b7c; --border:#e9ecf3; --card:#fff;
+      --accent:#6c4ef7; --accent-weak:#efeaff; --accent-strong:#5a3df2;
+      --info:#2563eb; --info-weak:#e8f0ff; --success:#16a34a; --success-weak:#e7f7ec;
+      --warn:#f59e0b; --warn-weak:#fff5e6; --danger:#e11d48; --danger-weak:#ffe7ee;
+      --shadow:0 14px 40px rgba(15,18,34,.07);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:
+        radial-gradient(900px 500px at 110% -20%, rgba(108,78,247,.08), transparent 60%),
+        radial-gradient(800px 450px at -10% 120%, rgba(108,78,247,.06), transparent 55%),
+        var(--bg);
+      color:var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      min-height:100dvh; display:flex; flex-direction:column;
+    }
+    .container{width:min(1150px,100%); margin:36px auto 22px; padding:0 22px; flex:1}
+    .header{margin-bottom:18px}
+    .title{margin:0; font-weight:900; letter-spacing:.2px; font-size:clamp(22px,2.6vw,36px);
+      background:linear-gradient(90deg,var(--text),var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent}
+    .subtitle{margin:6px 0 0; color:var(--muted); font-size:14px}
+    .section{margin-top:18px}
+    .section h2{margin:0 0 10px; font-size:15px; font-weight:800; color:#21263a; letter-spacing:.2px}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:18px}
+    .grid-2{display:grid; gap:18px; grid-template-columns:1fr 1fr}
+    .grid-3{display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr))}
+    @media (max-width: 980px){ .grid-2{grid-template-columns:1fr} .grid-3{grid-template-columns:1fr} }
+
+    /* Textareas */
+    .field label{display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted); margin:0 0 8px}
+    textarea{
+      width:100%; min-height:200px; resize:vertical; background:#fff; color:var(--text);
+      border:1px solid var(--border); border-radius:14px; padding:12px 14px; outline:none;
+      transition:border .15s, box-shadow .15s
+    }
+    textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-weak)}
+
+    /* Pro Uploader */
+    .uploader{
+      border:1px dashed var(--border); border-radius:14px; padding:14px; margin-top:10px;
+      background:linear-gradient(180deg, rgba(108,78,247,.04), transparent);
+      display:flex; align-items:center; gap:14px; position:relative;
+    }
+    .uploader input[type=file]{position:absolute; inset:0; opacity:0; cursor:pointer}
+    .u-icon{
+      width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+      background:var(--accent-weak); color:var(--accent-strong)
+    }
+    .u-text{font-size:13px; color:var(--muted)}
+    .chip{
+      margin-inline-start:auto; display:none; align-items:center; gap:8px;
+      background:#f7f8fc; border:1px solid var(--border); color:#2a3148; padding:8px 10px; border-radius:999px; font-size:12px
+    }
+    .chip.show{display:inline-flex}
+    .chip button{
+      appearance:none; border:0; background:transparent; cursor:pointer; color:#9aa3b7; font-weight:800; font-size:14px
+    }
+
+    /* Option Toggles (cards) */
+    .toggle{
+      border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; gap:12px; align-items:flex-start;
+      background:#fff; transition:box-shadow .15s, border-color .15s
+    }
+    .toggle:hover{box-shadow:0 10px 24px rgba(15,18,34,.06)}
+    .switch{
+      width:46px; height:28px; border-radius:999px; position:relative; background:#eceff6; border:1px solid var(--border); flex:0 0 auto; margin-top:2px;
+      box-shadow: inset 0 0 0 0 rgba(0,0,0,0)
+    }
+    .switch::after{
+      content:""; position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%;
+      background:#fff; border:1px solid #dfe6f3; transition:left .18s ease, background .18s ease, border .18s ease
+    }
+    .toggle input{display:none}
+    .toggle input:checked + .switch{background:linear-gradient(90deg,var(--accent),var(--accent-strong)); border-color:transparent}
+    .toggle input:checked + .switch::after{left:22px; border-color:transparent}
+    .t-body{display:grid; gap:4px}
+    .t-title{font-weight:800; font-size:13px}
+    .t-sub{font-size:12px; color:var(--muted)}
+
+    /* Action bar bottom */
+    .action-bar{
+      position:sticky; bottom:0; z-index:10; margin-top:18px;
+      display:flex; justify-content:center; padding:14px 0;
+      background:linear-gradient(180deg, rgba(255,255,255,.55), var(--bg));
+      backdrop-filter:saturate(140%) blur(6px);
+      border-top:1px solid var(--border);
+    }
+    .btn{
+      appearance:none; border:0; cursor:pointer; font-weight:900; letter-spacing:.2px;
+      padding:14px 26px; border-radius:14px; color:#fff; font-size:15px;
+      background:linear-gradient(180deg,var(--accent),var(--accent-strong));
+      box-shadow:0 14px 28px rgba(108,78,247,.28); transition:transform .06s, box-shadow .15s, opacity .15s;
+      display:inline-flex; align-items:center; gap:10px
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn[disabled]{opacity:.65; cursor:not-allowed}
+    .btn svg{display:block}
+
+    /* Top progress bar */
+    .progress{
+      position:fixed; top:0; left:0; height:3px; width:0; background:linear-gradient(90deg,var(--accent),var(--accent-strong));
+      z-index:9999; box-shadow:0 0 12px rgba(108,78,247,.4)
+    }
+    .progress.active{animation:load 1.2s ease-in-out infinite}
+    @keyframes load{
+      0%{width:0; left:0}
+      50%{width:60%; left:20%}
+      100%{width:0; left:100%}
+    }
+
+    /* Results */
+    .results{display:grid; gap:16px; grid-template-columns:1fr}
+    .panel{border:1px solid var(--border); border-radius:14px; padding:16px; background:#fff}
+    .panel h3{margin:0 0 8px; font-size:16px}
+    .badge{display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:12px; padding:6px 10px; border-radius:999px; margin-right:8px}
+    .badge.accent{background:var(--accent-weak); color:var(--accent-strong)}
+    .badge.info{background:var(--info-weak); color:var(--info)}
+    .badge.success{background:var(--success-weak); color:var(--success)}
+    .callout{border:1px solid var(--border); border-radius:12px; padding:12px; margin:.5rem 0; background:linear-gradient(180deg, rgba(108,78,247,.06), transparent)}
+    .md{line-height:1.65}
+    .md h1,.md h2,.md h3{margin:.6em 0 .3em}
+    .md ul{margin:.4em 0 .6em .8em}
+    .md a{color:var(--accent-strong); text-decoration:none; border-bottom:1px dotted currentColor}
+    .md strong{font-weight:800}
+    .hint{color:var(--muted)}
+
+    /* simple views */
+    .view{display:none}
+    .view.active{display:block}
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;
+    }
+    .ghost{
+      appearance:none; background:transparent; border:1px solid var(--border); color:var(--text);
+      padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+
+  <div class="container">
+    <div class="header">
+      <h1 class="title">Text Comparison</h1>
+      <p class="subtitle">Professional, clean inputs with robust uploads and polished options. Compare with a single click.</p>
+    </div>
+
+    <!-- ===== View: INPUT ===== -->
+    <div id="view-input" class="view active">
+      <div class="section">
+        <h2>Inputs</h2>
+        <div class="card">
+          <div class="grid-2">
+            <!-- Text A -->
+            <div>
+              <div class="field">
+                <label>
+                  <span>Text A</span>
+                  <small style="color:var(--muted)">Paste or upload • .txt / .docx / .pdf</small>
+                </label>
+                <textarea id="t1" placeholder="Paste or type the first text..."></textarea>
+              </div>
+
+              <!-- Pro Uploader A -->
+              <div class="uploader" id="up1">
+                <div class="u-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4v9m0 0l-3-3m3 3l3-3M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1" stroke="#5a3df2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="u-text"><strong>Drag & drop</strong> or click to upload</div>
+                <div class="chip" id="chip1"><span id="chip1name"></span><button type="button" id="chip1x">✕</button></div>
+                <input id="f1" type="file" accept=".txt,.docx,.pdf" />
+              </div>
+            </div>
+
+            <!-- Text B -->
+            <div>
+              <div class="field">
+                <label>
+                  <span>Text B</span>
+                  <small style="color:var(--muted)">Paste or upload • .txt / .docx / .pdf</small>
+                </label>
+                <textarea id="t2" placeholder="Paste or type the second text..."></textarea>
+              </div>
+
+              <!-- Pro Uploader B -->
+              <div class="uploader" id="up2">
+                <div class="u-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4v9m0 0l-3-3m3 3l3-3M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1" stroke="#5a3df2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="u-text"><strong>Drag & drop</strong> or click to upload</div>
+                <div class="chip" id="chip2"><span id="chip2name"></span><button type="button" id="chip2x">✕</button></div>
+                <input id="f2" type="file" accept=".txt,.docx,.pdf" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Options -->
+          <div class="section">
+            <h2>Options</h2>
+            <div class="grid-3">
+              <label class="toggle">
+                <input id="ck1" type="checkbox"/>
+                <span class="switch" aria-hidden="true"></span>
+                <div class="t-body">
+                  <div class="t-title">Plagiarism: Text A</div>
+                  <div class="t-sub">Run Copyleaks on the first text</div>
+                </div>
+              </label>
+
+              <label class="toggle">
+                <input id="ck2" type="checkbox"/>
+                <span class="switch" aria-hidden="true"></span>
+                <div class="t-body">
+                  <div class="t-title">Plagiarism: Text B</div>
+                  <div class="t-sub">Run Copyleaks on the second text</div>
+                </div>
+              </label>
+
+              <label class="toggle">
+                <input id="use_reader" type="checkbox"/>
+                <span class="switch" aria-hidden="true"></span>
+                <div class="t-body">
+                  <div class="t-title">Reader Feedback</div>
+                  <div class="t-sub">Concise critique & suggestions</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action (bottom centered) -->
+      <div class="action-bar">
+        <button class="btn" id="runBtn" aria-label="Compare">
+          <!-- Professional icon (pulse/analytics) -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 12h3l2.5-5 3 10 2.5-7H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Compare
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== View: RESULTS ===== -->
+    <div id="view-results" class="view">
+      <div class="topbar">
+        <button class="ghost" id="backBtn">← Back</button>
+        <button class="ghost" id="newBtn">New comparison</button>
+      </div>
+
+      <div class="section">
+        <h2>Results</h2>
+        <div class="results">
+          <div class="panel">
+            <h3><span class="badge accent">Report</span>Comparison Report</h3>
+            <div id="out_report" class="md hint">No output yet.</div>
+          </div>
+          <div class="panel">
+            <h3><span class="badge info">Plagiarism</span>Copyleaks Results</h3>
+            <div id="out_ck" class="md hint">No output yet.</div>
+          </div>
+          <div class="panel">
+            <h3><span class="badge success">Reader</span>Reader Feedback</h3>
+            <div id="out_reader" class="md hint">No output yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div> <!-- /container -->
+
+  <script>
+    // >>> SET YOUR LIVE API URL HERE <<<
+    const API_URL = "http://127.0.0.1:8000/api/compare";
+
+    // Views
+    const viewInput   = document.getElementById('view-input');
+    const viewResults = document.getElementById('view-results');
+
+    // Inputs
+    const t1 = document.getElementById('t1');
+    const t2 = document.getElementById('t2');
+    const f1 = document.getElementById('f1');
+    const f2 = document.getElementById('f2');
+
+    // Upload chips
+    const chip1 = document.getElementById('chip1');
+    const chip2 = document.getElementById('chip2');
+    const chip1name = document.getElementById('chip1name');
+    const chip2name = document.getElementById('chip2name');
+    const chip1x = document.getElementById('chip1x');
+    const chip2x = document.getElementById('chip2x');
+
+    // Options
+    const ck1 = document.getElementById('ck1');
+    const ck2 = document.getElementById('ck2');
+    const useReader = document.getElementById('use_reader');
+
+    // Actions
+    const runBtn  = document.getElementById('runBtn');
+    const backBtn = document.getElementById('backBtn');
+    const newBtn  = document.getElementById('newBtn');
+    const progress = document.getElementById('progress');
+
+    // Results
+    const outReport = document.getElementById('out_report');
+    const outCk     = document.getElementById('out_ck');
+    const outReader = document.getElementById('out_reader');
+
+    // Router
+    function go(route){
+      if(route === '#results'){
+        viewInput.classList.remove('active');
+        viewResults.classList.add('active');
+        location.hash = '#results';
+        window.scrollTo({top:0, behavior:'smooth'});
+      }else{
+        viewResults.classList.remove('active');
+        viewInput.classList.add('active');
+        if(location.hash) history.replaceState(null,'',location.pathname + location.search);
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+    }
+    window.addEventListener('hashchange', ()=> (location.hash === '#results') ? go('#results') : go('#'));
+
+    function setBusy(b){
+      if(b){
+        runBtn.disabled = true;
+        runBtn.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="spin" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="white" stroke-width="2" opacity=".3"/>
+            <path d="M21 12a9 9 0 0 1-9 9" stroke="white" stroke-width="2"/>
+          </svg> Analyzing…`;
+        progress.classList.add('active');
+      }else{
+        runBtn.disabled = false;
+        runBtn.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 12h3l2.5-5 3 10 2.5-7H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg> Compare`;
+        progress.classList.remove('active');
+      }
+    }
+
+    // Markdown → HTML (minimal)
+    function mdToHtml(md){
+      let html = md || "";
+      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/^- (.*)$/gim, '<li>$1</li>');
+      html = html.replace(/<li>([\s\S]*?)<\/li>/gim, '<ul><li>$1</li></ul>');
+      html = html.replace(/`([^`]+)`/g, '<span class="callout"><code>$1</code></span>');
+      html = html.replace(/$begin:math:display$(.+?)$end:math:display$$begin:math:text$(.+?)$end:math:text$/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      html = html.replace(/\n/g, '<br/>');
+      return html;
+    }
+
+    // Upload helpers
+    function bindUploader(wrapperId, inputEl, chipEl, chipNameEl, chipXEl){
+      const wrap = document.getElementById(wrapperId);
+      wrap.addEventListener('dragover', (e)=>{e.preventDefault(); wrap.style.borderColor='var(--accent)';});
+      wrap.addEventListener('dragleave', ()=>{wrap.style.borderColor='var(--border)';});
+      wrap.addEventListener('drop', (e)=>{
+        e.preventDefault(); wrap.style.borderColor='var(--border)';
+        if(e.dataTransfer.files && e.dataTransfer.files[0]){
+          inputEl.files = e.dataTransfer.files;
+          showChip();
+        }
+      });
+      inputEl.addEventListener('change', showChip);
+      chipXEl.addEventListener('click', ()=>{
+        inputEl.value = "";
+        chipEl.classList.remove('show');
+        chipNameEl.textContent = "";
+      });
+      function showChip(){
+        if(inputEl.files && inputEl.files[0]){
+          const f = inputEl.files[0];
+          // simple validation (20MB max)
+          if(f.size > 20*1024*1024){ alert("File too large (max 20MB)."); inputEl.value=""; return; }
+          chipNameEl.textContent = f.name;
+          chipEl.classList.add('show');
+        }
+      }
+    }
+    bindUploader('up1', f1, chip1, chip1name, chip1x);
+    bindUploader('up2', f2, chip2, chip2name, chip2x);
+
+    async function compareNow(){
+      if(!(t1.value || f1.files.length || t2.value || f2.files.length)){
+        alert("Please provide at least one text or file."); return;
+      }
+      const fd = new FormData();
+      fd.append('txt1', t1.value || '');
+      fd.append('txt2', t2.value || '');
+      fd.append('use_ck1', ck1.checked ? 'true' : 'false');
+      fd.append('use_ck2', ck2.checked ? 'true' : 'false');
+      fd.append('use_reader', useReader.checked ? 'true' : 'false');
+      if(f1.files[0]) fd.append('file1', f1.files[0]);
+      if(f2.files[0]) fd.append('file2', f2.files[0]);
+
+      setBusy(true);
+      try{
+        const res = await fetch(API_URL, { method:'POST', body: fd });
+        if(!res.ok){
+          const txt = await res.text();
+          throw new Error(`HTTP ${res.status} — ${txt}`);
+        }
+        const data = await res.json();
+
+        outReport.classList.remove('hint');
+        outCk.classList.remove('hint');
+        outReader.classList.remove('hint');
+
+        outReport.innerHTML =
+          `<div class="callout"><strong>Summary</strong></div>` + mdToHtml(data.report_md || '');
+
+        outCk.innerHTML =
+          (data.plagiarism_md?.trim()
+            ? `<div class="callout" style="background:var(--info-weak)"><strong>Scan Details</strong></div>`
+            : `<div class="callout" style="background:var(--warn-weak);color:var(--warn)"><strong>No plagiarism scan selected</strong></div>`
+          ) + mdToHtml(data.plagiarism_md || '');
+
+        outReader.innerHTML =
+          (data.reader_md?.trim()
+            ? `<div class="callout" style="background:var(--success-weak)"><strong>Reader Insights</strong></div>`
+            : `<div class="callout" style="background:var(--accent-weak)"><strong>No reader feedback</strong></div>`
+          ) + mdToHtml(data.reader_md || '');
+
+        // Go to results
+        go('#results');
+      }catch(err){
+        alert("Error: " + (err.message || err));
+      }finally{
+        setBusy(false);
+      }
+    }
+
+    runBtn.addEventListener('click', compareNow);
+    backBtn.addEventListener('click', ()=> go('#'));
+    newBtn.addEventListener('click', ()=>{
+      t1.value = ""; t2.value = "";
+      f1.value = ""; f2.value = "";
+      chip1.classList.remove('show'); chip1name.textContent="";
+      chip2.classList.remove('show'); chip2name.textContent="";
+      ck1.checked = ck2.checked = useReader.checked = false;
+      go('#');
+    });
+
+    // Init
+    if(location.hash === '#results'){ go('#results'); } else { go('#'); }
+  </script>
+</body>
+</html>

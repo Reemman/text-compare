@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Text to Speech Generator</title>
+<style>
+  :root {
+    --bg: #f9fafb;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --accent: #3f254c;
+    --text: #777378;
+  }
+  * { box-sizing: border-box; font-family: "Poppins","Segoe UI",system-ui,sans-serif; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 40px 24px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 1.8rem; color: var(--accent); margin-bottom: 24px; }
+  .container {
+    width: 100%; max-width: 950px;
+    display: grid; grid-template-columns: 1fr 340px; gap: 20px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  }
+  textarea {
+    width: 100%; min-height: 220px; padding: 12px;
+    border-radius: 8px; border: 1px solid var(--border);
+    resize: vertical; font-size: 16px;
+  }
+  label { display:block; font-weight:600; margin-bottom:8px; color:#374151; }
+  .controls { display:flex; flex-direction:column; gap:14px; }
+  select, input[type="range"], button {
+    width:100%; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:15px;
+  }
+  .btn { background: var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; transition:0.2s; }
+  .btn:hover { background:#c3b6c8; }
+  audio { width:100%; margin-top:16px; }
+  .meta { font-size:13px; color:#6b7280; margin-top:8px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .slider-value { font-size:13px; color:#6b7280; min-width:45px; text-align:center; }
+  @media(max-width:900px){ .container{ grid-template-columns:1fr; } }
+
+  /* timer pill (top-right) */
+  .timer-pill {
+    position: fixed; top: 16px; right: 24px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 6px 10px; font-weight: 700; color: #111;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    display: flex; align-items: center; gap: 6px; z-index: 1000;
+  }
+  .timer-pill[hidden]{ display:none; }
+
+  /* modal base */
+  .ovl{ position:fixed; inset:0; background:rgba(0,0,0,.45);
+        display:flex; align-items:center; justify-content:center; z-index:2000; }
+  .box{ background:#fff; padding:24px; border-radius:14px; width:90%; max-width:480px;
+        text-align:center; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .box h3{ margin:0 0 10px; font-size:1.4rem; color:#3f254c; }
+  .box p{ margin:0 0 20px; color:#444; font-size:15px; }
+  .btn-row{ display:flex; justify-content:center; align-items:center; gap:14px; }
+  .btn-eq{ flex:1; height:46px; border-radius:8px; font-weight:600; font-size:15px; cursor:pointer; }
+  .btn-light{ background:#e5e7eb; color:#111; border:none; }
+  .btn-dark{ background:#6d28d9; color:#fff; border:none; }
+</style>
+</head>
+
+<body>
+  <!-- timer -->
+  <div id="timerPill" class="timer-pill" hidden>
+    <span>⏳</span><span id="timerText">Time left: 4:00</span>
+  </div>
+
+  <h1>Text to Speech Generator</h1>
+
+  <div class="container">
+    <!-- Left -->
+    <div class="card">
+      <label for="txt">Enter your text</label>
+      <textarea id="txt" placeholder="Type your text here..."></textarea>
+      <div class="meta" id="counter">0 / 5,000 characters</div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="genBtn" class="btn">Generate Speech</button>
+        <button id="downloadBtn" class="btn" style="background:#e5e7eb;color:#111" disabled>Download MP3</button>
+      </div>
+      <audio id="player" controls></audio>
+    </div>
+
+    <!-- Right -->
+    <aside class="card controls">
+      <div>
+        <label>Select Voice</label>
+        <select id="voices">
+          <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Female)</option>
+          <option value="EXAVITQu4vr4xnSDxMaL">Bella (Female)</option>
+          <option value="ErXwobaYiN019PkySvjV">Antoni (Male)</option>
+          <option value="MF3mGyEYCl7XYWbV9V6O">Adam (Male)</option>
+          <option value="pNInz6obpgDQGcFmaJgB">Elli (Female)</option>
+          <option value="Xb7hH8MSUJpSbSDYk0k2">Brian (Male)</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Speed</label>
+        <div class="row">
+          <input id="speed" type="range" min="0.6" max="1.5" step="0.05" value="1">
+          <div class="slider-value" id="speedVal">1.00×</div>
+        </div>
+      </div>
+
+      <div>
+        <label>Stability</label>
+        <div class="row">
+          <input id="stability" type="range" min="0" max="1" step="0.01" value="0.35">
+          <div class="slider-value" id="stVal">0.35</div>
+        </div>
+      </div>
+
+      <div>
+        <label>Similarity Boost</label>
+        <div class="row">
+          <input id="similarity" type="range" min="0" max="1" step="0.01" value="0.7">
+          <div class="slider-value" id="simVal">0.70</div>
+        </div>
+      </div>
+
+      <!-- Complete Challenge under Similarity -->
+      <button id="completeBtn" class="btn" style="margin-top:6px;">Complete Challenge</button>
+    </aside>
+  </div>
+
+<script>
+/* ================= Elements ================= */
+const txt = document.getElementById("txt");
+const genBtn = document.getElementById("genBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const player = document.getElementById("player");
+const speed = document.getElementById("speed");
+const stability = document.getElementById("stability");
+const similarity = document.getElementById("similarity");
+const stVal = document.getElementById("stVal");
+const simVal = document.getElementById("simVal");
+const speedVal = document.getElementById("speedVal");
+const counter = document.getElementById("counter");
+const pill = document.getElementById("timerPill");
+const timerText = document.getElementById("timerText");
+const completeBtn = document.getElementById("completeBtn");
+
+let lastAudioUrl = null;
+
+/* ================= Tiny UI bindings ================= */
+stability.addEventListener("input",()=> stVal.textContent = stability.value);
+similarity.addEventListener("input",()=> simVal.textContent = similarity.value);
+speed.addEventListener("input",()=>{
+  player.playbackRate = parseFloat(speed.value);
+  speedVal.textContent = Number(speed.value).toFixed(2) + "×";
+});
+txt.addEventListener("input",()=> counter.textContent = `${txt.value.length} / 5,000 characters`);
+
+/* ================= TTS via local server ================= */
+genBtn.onclick = async ()=>{
+  const text = txt.value.trim();
+  const voice_id = document.getElementById("voices").value;
+  if(!text){ alert("Please enter some text."); return; }
+
+  genBtn.disabled = true;
+  genBtn.textContent = "⏳ Generating...";
+  downloadBtn.disabled = true;
+
+  try{
+    const res = await fetch("http://localhost:3000/api/tts",{
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({
+        text, voice_id,
+        voice_settings:{
+          stability: parseFloat(stability.value),
+          similarity_boost: parseFloat(similarity.value)
+        }
+      })
+    });
+    if(!res.ok) throw new Error("Failed to connect to API");
+    const blob = await res.blob();
+    if(lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
+    lastAudioUrl = URL.createObjectURL(blob);
+    player.src = lastAudioUrl;
+    player.playbackRate = parseFloat(speed.value);
+    downloadBtn.disabled = false;
+    await player.play();
+  }catch(err){
+    alert("Error: " + err.message);
+  }finally{
+    genBtn.disabled = false;
+    genBtn.textContent = "Generate Speech";
+  }
+};
+
+downloadBtn.onclick = ()=>{
+  if(!lastAudioUrl) return;
+  const a = document.createElement("a");
+  a.href = lastAudioUrl; a.download = "speech.mp3"; a.click();
+};
+
+/* ================= Fill subject if coming from gate ================= */
+(function fillSubject(){
+  const q = new URLSearchParams(location.search);
+  const subject = q.get("subject");
+  if(subject && !txt.value.trim()){
+    txt.value = `Subject: ${decodeURIComponent(subject)}\n\n`;
+    counter.textContent = `${txt.value.length} / 5,000 characters`;
+  }
+})();
+
+/* ================= Countdown logic ================= */
+let _tick;
+function startCountdown(durSec){
+  const t0 = Date.now();
+  sessionStorage.setItem('voice_challenge', JSON.stringify({ t0, dur: durSec }));
+  runCountdown(t0, durSec);
+}
+function runCountdown(t0, dur){
+  pill.hidden = false;
+  const endAt = t0 + dur*1000;
+  clearInterval(_tick);
+  _tick = setInterval(()=>{
+    const left = Math.max(0, Math.floor((endAt - Date.now())/1000));
+    const m = Math.floor(left/60), s = left%60;
+    timerText.textContent = `Time left: ${m}:${s<10?'0':''}${s}`;
+    if(left<=0){ clearInterval(_tick); showTimeUpModal(dur); }
+  },1000);
+}
+
+function initTimer(){
+  const q = new URLSearchParams(location.search);
+  let t0 = Number(q.get("t0"));
+  let dur = Number(q.get("dur")) || 240; // default 4 min
+  try{
+    const saved = JSON.parse(sessionStorage.getItem('voice_challenge')||"{}");
+    if(!t0 && saved.t0) t0 = saved.t0;
+    if(saved.dur) dur = saved.dur;
+  }catch{}
+  if(t0){ runCountdown(t0, dur); }
+}
+initTimer();
+
+/* ================= Modals ================= */
+function showTimeUpModal(dur){
+  const ov = document.createElement("div"); ov.className="ovl";
+  const box = document.createElement("div"); box.className="box";
+  box.innerHTML = `
+    <h3>⏰ Time’s Up!</h3>
+    <p>The sprint ended. Choose an option:</p>
+    <div class="btn-row">
+      <button id="retry" class="btn-eq btn-light">Retry</button>
+      <a href="Challenge.html" style="flex:1;text-decoration:none">
+        <button class="btn-eq btn-dark">Back to Challenges</button>
+      </a>
+    </div>`;
+  ov.appendChild(box); document.body.appendChild(ov);
+
+  // ✅ Restart timer on same page (no reload)
+  box.querySelector("#retry").onclick = ()=>{
+    ov.remove();
+    startCountdown(dur);
+  };
+}
+
+function showSuccessModal(){
+  const ov = document.createElement("div"); ov.className="ovl";
+  const box = document.createElement("div"); box.className="box";
+  box.innerHTML = `
+    <h3>🎉 Well done!</h3>
+    <p>Well done! You have successfully completed the Text-to-Speech challenge.</p>
+    <div class="btn-row">
+      <button id="retry2" class="btn-eq btn-light">Retry</button>
+      <a href="Challenge.html" style="flex:1;text-decoration:none">
+        <button class="btn-eq btn-dark">Back to Challenges</button>
+      </a>
+    </div>`;
+  ov.appendChild(box); document.body.appendChild(ov);
+  box.querySelector("#retry2").onclick = ()=>{
+    ov.remove();
+    // إعادة عدّاد جديد بنفس المدة المخزنة أو 4 دقائق
+    const saved = JSON.parse(sessionStorage.getItem('voice_challenge')||"{}");
+    startCountdown(saved.dur || 240);
+    // مسح الناتج إن حبيتي تبدأ من صفر (اختياري)
+    // txt.value = ""; counter.textContent = "0 / 5,000 characters";
+    // lastAudioUrl = null; player.removeAttribute('src'); downloadBtn.disabled = true;
+  };
+}
+
+/* ================= Complete Challenge ================= */
+completeBtn.addEventListener("click", ()=>{
+  if(!lastAudioUrl){
+    alert("Please generate your speech before completing the challenge.");
+    return;
+  }
+  showSuccessModal();
+});
+</script>
+</body>
+</html>

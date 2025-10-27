@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Question Builder</title>
+<meta name="color-scheme" content="light"/>
+<style>
+  /* ====== ألوان أبيض + موف ====== */
+  :root{
+    --bg:#ffffff;
+    --panel:#ffffff;
+    --card:#ffffff;
+    --fg:#13111c;
+    --muted:#6b6b8a;
+    --border:#e8e5f0;
+    --accent:#7c3aed;
+    --accent-2:#a78bfa;
+    --success:#16a34a;
+    --danger:#ef4444;
+    --warn:#f59e0b;
+    --shadow:0 10px 24px rgba(124,58,237,.1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--bg),#f6f3ff 70%) fixed;
+    color:var(--fg);
+    font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans",Arial;
+  }
+  .app{display:grid;grid-template-columns:360px 1fr;min-height:100vh}
+  aside{
+    background:linear-gradient(180deg,var(--panel),color-mix(in oklab,var(--panel) 94%,var(--accent-2)));
+    border-right:1px solid var(--border);
+    padding:22px 18px;
+  }
+  main{padding:28px;max-width:1200px;width:100%;margin-inline:auto;}
+
+  .h1{font-size:1.25rem;font-weight:700;margin:0 0 6px}
+  .desc{color:var(--muted);font-size:.95rem;margin:0 0 16px}
+
+  label .lbl{display:flex;align-items:center;gap:8px;font-weight:600;margin:10px 0 8px}
+  input,select,textarea{
+    width:100%;background:var(--card);color:var(--fg);
+    border:1px solid var(--border);border-radius:12px;padding:12px 12px;
+    outline:none;transition:border .2s,box-shadow .2s,transform .06s ease;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent)}
+  textarea{resize:vertical}
+  .grid{display:grid;gap:12px}
+  .grid-2{grid-template-columns:1fr 1fr}
+  @media(max-width:980px){.app{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--border)}}
+
+  /* Buttons */
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;
+    padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:600;
+    background:linear-gradient(180deg,var(--accent),color-mix(in oklab,var(--accent) 72%,#000));
+    color:#fff;box-shadow:var(--shadow);transition:transform .06s ease,filter .2s,opacity .2s;
+  }
+  .btn[disabled]{opacity:.65;cursor:not-allowed}
+  .btn:hover:not([disabled]){filter:brightness(1.05)}
+  .btn:active:not([disabled]){transform:translateY(1px)}
+  .btn.secondary{
+    background:linear-gradient(180deg,color-mix(in oklab,var(--card) 96%,#fff),var(--card));
+    color:var(--fg);border-color:var(--border);box-shadow:none;
+  }
+  .btn.ghost{background:transparent;border-color:var(--border);color:var(--fg)}
+  .btn.success{background:linear-gradient(180deg,var(--success),#0f9a42)}
+  .btn.warn{background:linear-gradient(180deg,var(--warn),#d97706)}
+  .btn.danger{background:linear-gradient(180deg,var(--danger),#b91c1c)}
+  .small{font-size:.92rem}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+  .list{display:grid;gap:14px}
+  .card{
+    background:linear-gradient(180deg,var(--card),color-mix(in oklab,var(--card) 92%,var(--accent-2)));
+    border:1px solid var(--border);border-radius:16px;padding:16px;position:relative;box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .title{font-weight:700}
+  .meta{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 8px;font-size:.8rem;
+    color:var(--muted);border:1px solid var(--border);border-radius:999px;background:#faf8ff;
+  }
+  .empty{
+    border:2px dashed var(--border);border-radius:16px;padding:26px;text-align:center;color:var(--muted);
+    background:#fffdff;
+  }
+
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .choice{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .inline{display:inline-flex;align-items:center;gap:8px}
+
+  .icon-btn{
+    display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;
+    border-radius:10px;border:1px solid var(--border);background:#faf8ff;cursor:pointer;
+    transition:background .2s,transform .06s ease;
+  }
+  .icon-btn:hover{background:#f3edff}
+  .icon-btn:active{transform:translateY(1px)}
+  .icon-btn.success{border-color:color-mix(in oklab,var(--success) 40%,var(--border))}
+  .icon-btn.danger{border-color:color-mix(in oklab,var(--danger) 40%,var(--border))}
+
+  /* Toast */
+  .toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:50;}
+  .toast .t{
+    background:#fff;color:var(--fg);border:1px solid var(--border);border-radius:12px;
+    padding:10px 12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;min-width:220px;
+  }
+
+  /* Print to PDF */
+  @media print{
+    body{background:#fff}
+    aside{display:none}
+    .icon-btn,.btn{display:none !important}
+    .card{break-inside:avoid;margin-bottom:16px;box-shadow:none;border-color:#ddd}
+  }
+
+  .vis{display:block}
+  .hid{display:none}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;padding:2px 6px;border:1px solid var(--border);border-radius:6px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand" style="margin-bottom:16px">
+        <div aria-hidden="true"
+             style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+                    background:radial-gradient(60% 80% at 30% 30%,var(--accent),transparent 60%),
+                               radial-gradient(80% 80% at 70% 70%,var(--accent-2),transparent 60%),
+                               linear-gradient(180deg,#fff,#faf8ff);
+                    border:1px solid var(--border);"></div>
+        <div>
+          <div class="h1">Create a New Quiz</div>
+          <div class="desc">Enter the topic, choose type, difficulty, language and count. Then hit <strong>Generate</strong>.</div>
+        </div>
+      </div>
+
+      <label><span class="lbl">Topic / Title</span>
+        <input id="title" placeholder="e.g., Fundamentals of Machine Learning"/>
+      </label>
+
+      <div class="grid grid-2">
+        <label><span class="lbl">Question Type</span>
+          <select id="qtype">
+            <option value="mcq" selected>Multiple Choice</option>
+            <option value="tf">True / False</option>
+            <option value="short">Short Answer</option>
+          </select>
+        </label>
+
+        <label><span class="lbl">Difficulty</span>
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid grid-2">
+        <label><span class="lbl">Max Questions</span>
+          <input id="max" type="number" min="3" max="10" value="6"/>
+        </label>
+
+        <label><span class="lbl">Language</span>
+          <select id="lang">
+            <option value="en" selected>English</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid" style="margin-top:16px">
+        <button id="generate" class="btn"><span class="btn-text">Generate</span></button>
+        <button id="exportPdf" class="btn ghost">Export PDF</button>
+      </div>
+
+      <div style="height:1px;background:var(--border);margin:18px 0"></div>
+      <!-- أزلنا: Quick Demo / Save JSON / Copy JSON / Compact cards -->
+    </aside>
+
+    <main>
+      <div class="top">
+        <div class="inline">
+          <span class="title">Preview & Editing</span>
+          <span class="muted">• Click ✏️ to edit, ✅ to save, or ✖️ to cancel.</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="muted small">Questions</div>
+        <div class="right">
+          <button id="addOne" class="btn secondary small">+ Add Question</button>
+          <button id="clearAll" class="btn ghost small">Clear All</button>
+        </div>
+      </div>
+
+      <div id="list" class="list"></div>
+      <div id="empty" class="empty">No questions yet — generate from the left panel or add one manually.</div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* ================== Config ================== */
+const USE_API = true; // تأكد أن السيرفر يوفّر /api/generate
+
+/* ================== Utilities ================== */
+const qs = (s,root=document)=>root.querySelector(s);
+function toast(msg, type="info"){
+  const t = document.createElement("div");
+  t.className = "t";
+  const color = type==="success"?"var(--success)":type==="danger"?"var(--danger)":
+                type==="warn"?"var(--warn)":"var(--accent)";
+  t.innerHTML = `<span style="width:10px;height:10px;border-radius:99px;background:${color};display:inline-block"></span><span>${msg}</span>`;
+  qs("#toast").appendChild(t);
+  setTimeout(()=>{ t.style.opacity=.0; t.style.transform="translateY(5px)"; t.style.transition="all .3s";
+    setTimeout(()=>t.remove(),320);
+  }, 2200);
+}
+
+/* ================== Question model ================== */
+function blankQuestion(type="mcq", lang="en"){
+  const base = {
+    id: crypto.randomUUID(),
+    type,
+    lang,
+    question: lang==="ar" ? "اكتب نص السؤال هنا" : "Write the question here",
+    explanation: "" // سنعرضها بعنوان Answer للأنواع غير short
+  };
+  if(type==="mcq"){
+    base.choices = lang==="ar"?["خيار 1","خيار 2","خيار 3","خيار 4"]:["Choice A","Choice B","Choice C","Choice D"];
+    base.correct_index = 0;
+  } else if(type==="tf"){
+    base.choices = lang==="ar"?["صح","خطأ"]:["True","False"];
+    base.correct_index = 0;
+  } else {
+    base.answer = "";
+  }
+  return base;
+}
+
+/* ===== Local generation (fallback only) ===== */
+function localGenerate({ title, qtype, difficulty, max, lang }){
+  const out = [];
+  const stems = lang==="ar"?[
+    `ما المقصود بـ «${title}»؟`, `اختر العبارة الصحيحة حول «${title}».`,
+    `من مكونات «${title}»:`, `أي التالي لا ينتمي إلى «${title}»؟`, `فائدة أساسية من «${title}» هي:`
+  ]:[
+    `What best describes “${title}”?`, `Choose the correct statement about “${title}”.`,
+    `A key component of “${title}” is:`, `Which of the following is NOT related to “${title}”?`, `One main benefit of “${title}” is:`
+  ];
+
+  for(let i=0;i<max;i++){
+    const q = blankQuestion(qtype, lang);
+    if(q.type==="mcq"){
+      q.question = stems[i%stems.length];
+      const distractors = (difficulty==="easy")?2:(difficulty==="hard"?4:3);
+      const basePool = lang==="ar"
+        ? [`تعريف عام لـ «${title}»`,`خاصية غير متعلقة بـ «${title}»`,`تطبيق محتمل لـ «${title}»`,`معلومة شائعة لكنها غير دقيقة`,`ميزة أساسية لـ «${title}»`]
+        : [`A general definition of “${title}”`,`A property not of “${title}”`,`A possible application of “${title}”`,`A common inaccurate claim`,`A core advantage of “${title}”`];
+      const choices = [];
+      while(choices.length < Math.min(distractors+1,5)){
+        const p = basePool[Math.floor(Math.random()*basePool.length)];
+        if(!choices.includes(p)) choices.push(p);
+      }
+      q.choices = (choices.slice(0,4).length===4) ? choices.slice(0,4)
+        : (lang==="ar"?["خيار 1","خيار 2","خيار 3","خيار 4"]:["Choice A","Choice B","Choice C","Choice D"]);
+      q.correct_index = 0;
+      q.explanation = lang==="ar"?`إجابة مبنية على عنوان «${title}»`:`Answer scaffolded from “${title}”`;
+    }else if(q.type==="tf"){
+      q.question = lang==="ar"
+        ? `حدد هل العبارة التالية بخصوص «${title}» صحيحة أم خاطئة.`
+        : `Decide whether the following statement about “${title}” is true or false.`;
+      q.correct_index = i%2===0?0:1;
+      q.explanation = lang==="ar"?"حرّر العبارة حسب المحتوى.":"Edit the statement per your content.";
+    }else{ // short
+      q.question = lang==="ar"?`اكتب تعريفًا قصيرًا عن «${title}».`:`Write a short definition about “${title}”.`;
+      q.answer = "";
+    }
+    out.push(q);
+  }
+  return out;
+}
+
+/* ================== State & DOM ================== */
+const els = {
+  title: qs("#title"),
+  qtype: qs("#qtype"),
+  difficulty: qs("#difficulty"),
+  max: qs("#max"),
+  lang: qs("#lang"),
+  generate: qs("#generate"),
+  exportPdf: qs("#exportPdf"),
+  list: qs("#list"),
+  empty: qs("#empty"),
+  addOne: qs("#addOne"),
+  clearAll: qs("#clearAll"),
+};
+
+let state = { questions: [] };
+
+/* ================== Rendering ================== */
+function refresh(){
+  els.list.innerHTML = "";
+  if(!state.questions.length){ els.empty.classList.remove("hid"); return; }
+  els.empty.classList.add("hid");
+  state.questions.forEach((q, idx) => els.list.appendChild(renderCard(q, idx)));
+}
+function chip(text){ const s=document.createElement("span"); s.className="tag"; s.textContent=text; return s; }
+
+function renderCard(q, idx){
+  const card = document.createElement("div"); card.className = "card";
+
+  // header
+  const head = document.createElement("div"); head.className="card-head";
+  const left = document.createElement("div");
+  const title = document.createElement("div"); title.className="title";
+  const typeLabel = q.type==="mcq" ? "Multiple Choice" : (q.type==="tf" ? "True / False" : "Short Answer");
+  title.textContent = `${idx+1}. ${typeLabel}`;
+  const meta = document.createElement("div"); meta.className="meta";
+  meta.appendChild(chip(q.lang==="ar"?"AR":"EN"));
+  meta.appendChild(chip(q.type.toUpperCase()));
+  left.appendChild(title); left.appendChild(meta);
+
+  const right = document.createElement("div"); right.className="row";
+  const btnEdit = iconBtn("Edit", "M4 15v5h5l11-11-5-5L4 15zm13-9 2 2");
+  const btnSave = iconBtn("Save", "M17 3H7a2 2 0 0 0-2 2v14l7-3 7 3V5a2 2 0 0 0-2-2z");
+  const btnCancel = iconBtn("Cancel", "M6 18L18 6M6 6l12 12");
+  const btnDelete = iconBtn("Delete", "M3 6h18M8 6v12m8-12v12M9 6l1-2h4l1 2");
+  btnSave.classList.add("success"); btnCancel.classList.add("danger");
+
+  right.append(btnEdit, btnSave, btnCancel, btnDelete);
+  head.append(left, right);
+  card.appendChild(head);
+
+  // VIEW
+  const view = document.createElement("div");
+
+  const qHdr = document.createElement("div"); qHdr.className="row"; qHdr.style.marginBottom="8px";
+  const qHdrLbl = document.createElement("div"); qHdrLbl.className="muted"; qHdrLbl.textContent="Question";
+  qHdr.appendChild(qHdrLbl); view.appendChild(qHdr);
+
+  const qText = document.createElement("div");
+  qText.style.fontSize="1.02rem"; qText.style.lineHeight="1.6";
+  qText.textContent = q.question || "";
+  view.appendChild(qText);
+
+  // Short Answer: سطر Answer واحد فقط (answer أو explanation)
+  if (q.type === "short") {
+    const answerText = (q.answer && q.answer.trim()) || (q.explanation && q.explanation.trim()) || "";
+    const ansTop = document.createElement("div");
+    ansTop.className = "muted";
+    ansTop.style.marginTop = "10px";
+    ansTop.textContent = answerText ? `Answer: ${answerText}` : "Answer: (not set)";
+    view.appendChild(ansTop);
+  }
+  // الأنواع الأخرى: نعرض explanation كسطر Answer واحد
+  else if (q.explanation) {
+    const ex = document.createElement("div");
+    ex.className = "muted";
+    ex.style.marginTop = "10px";
+    ex.textContent = `Answer: ${q.explanation}`;
+    view.appendChild(ex);
+  }
+
+  if(q.type==="mcq" || q.type==="tf"){
+    const ul = document.createElement("div"); ul.style.marginTop="10px"; ul.className="grid";
+    (q.choices||[]).forEach((c,i)=>{
+      const line = document.createElement("div"); line.className="row";
+      const dot = document.createElement("span"); dot.style.width="8px"; dot.style.height="8px"; dot.style.borderRadius="999px";
+      dot.style.background = i===q.correct_index ? "var(--success)" : "var(--border)";
+      line.appendChild(dot);
+      const text = document.createElement("span"); text.textContent = c; line.appendChild(text);
+      ul.appendChild(line);
+    });
+    view.appendChild(ul);
+  }
+
+  card.appendChild(view);
+
+  // EDIT
+  const edit = document.createElement("div"); edit.className="hid";
+  const qInput = document.createElement("textarea"); qInput.rows = 2; qInput.value = q.question || "";
+  edit.appendChild(labelWrap("Question", qInput));
+
+  if(q.type==="mcq" || q.type==="tf"){
+    const choicesWrap = document.createElement("div"); choicesWrap.className="grid";
+    (q.choices||[]).forEach((c,i)=>{
+      const row = document.createElement("div"); row.className = "choice";
+      const inp = document.createElement("input"); inp.value = c; inp.oninput = e => q.choices[i] = e.target.value;
+      const radio = document.createElement("input"); radio.type = "radio"; radio.name = `correct-${q.id}`;
+      radio.checked = i === q.correct_index; radio.onchange = () => q.correct_index = i;
+      row.appendChild(inp); row.appendChild(radio); choicesWrap.appendChild(row);
+    });
+    edit.appendChild(choicesWrap);
+
+    if(q.type==="mcq"){
+      const addChoice = document.createElement("button"); addChoice.textContent = "+ Add choice"; addChoice.className = "btn secondary small";
+      addChoice.style.marginTop="6px";
+      addChoice.onclick = ()=> { q.choices.push(q.lang==="ar"?"خيار جديد":"New choice"); refresh(); };
+      edit.appendChild(addChoice);
+    }
+  } else {
+    const ans = document.createElement("input"); ans.placeholder = "Model answer (optional)"; ans.value = q.answer || "";
+    ans.oninput = e => q.answer = e.target.value; edit.appendChild(labelWrap("Model Answer", ans));
+  }
+
+  const exp = document.createElement("textarea"); exp.placeholder = "Explanation (optional)"; exp.rows = 2; exp.value = q.explanation || "";
+  exp.oninput = e => q.explanation = e.target.value; edit.appendChild(labelWrap("Explanation", exp));
+
+  card.appendChild(edit);
+
+  // Actions
+  let snapshot = null;
+  btnEdit.onclick = ()=>{ snapshot = structuredClone(q); toggleEdit(true); };
+  btnCancel.onclick = ()=>{ if(snapshot){ Object.assign(q, snapshot); } toggleEdit(false); refresh(); };
+  btnSave.onclick = ()=>{ q.question = qInput.value.trim(); toggleEdit(false); toast("Saved changes","success"); refresh(); };
+  btnDelete.onclick = ()=>{ if(confirm("Delete this question?")){ state.questions.splice(idx,1); refresh(); toast("Question deleted","danger"); } };
+
+  function toggleEdit(on){
+    view.className = on ? "hid" : "vis";
+    edit.className = on ? "vis" : "hid";
+    btnEdit.style.display = on ? "none" : "inline-flex";
+    btnSave.style.display = on ? "inline-flex" : "none";
+    btnCancel.style.display = on ? "inline-flex" : "none";
+  }
+
+  return card;
+}
+
+function labelWrap(text, el){
+  const wrap = document.createElement("div");
+  const l = document.createElement("div"); l.className="muted"; l.textContent = text; l.style.margin="8px 0 6px";
+  wrap.appendChild(l); wrap.appendChild(el); return wrap;
+}
+function iconBtn(label, d){
+  const b = document.createElement("button"); b.className = "icon-btn"; b.title = label;
+  b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return b;
+}
+
+/* ================== Save as PDF ================== */
+function exportPDF(){ window.print(); }
+
+/* ================== Generation (server-first) ================== */
+async function generate(){
+  const title = els.title.value.trim();
+  const qtype = els.qtype.value;
+  const difficulty = els.difficulty.value;
+  const max = Math.max(3, Math.min(20, parseInt(els.max.value||"6",10)));
+  const lang = els.lang.value;
+
+  if(!title){ toast("Please enter a topic/title.","warn"); els.title.focus(); return; }
+
+  // ⏳ حالة التحميل
+  const textSpan = els.generate.querySelector(".btn-text");
+  const originalText = textSpan.textContent;
+  textSpan.textContent = "⏳ Generating...";
+  els.generate.setAttribute("disabled","");
+
+  try{
+    if(USE_API){
+      const resp = await fetch("/api/generate", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ prompt: title, qtype, difficulty, max, lang })
+      });
+      if(!resp.ok){
+        const txt = await resp.text();
+        throw new Error("API error: " + txt.slice(0,400));
+      }
+      const j = await resp.json();
+      if(!j.ok) throw new Error(j.error || "Generation failed");
+
+      state.questions = (j.items||[]).map(x => {
+        if(qtype==="tf"){
+          const arr = (x.choices && x.choices.length===2)
+            ? x.choices
+            : (lang==="ar"?["صح","خطأ"]:["True","False"]);
+          const ci = (x.correct_index === 0 || x.correct_index === 1) ? x.correct_index : 0;
+          return {
+            id: crypto.randomUUID(),
+            type: "tf",
+            lang,
+            question: x.question || "",
+            choices: arr.slice(0,2),
+            correct_index: ci,
+            explanation: x.explanation || ""
+          };
+        } else if(qtype==="mcq"){
+          return {
+            id: crypto.randomUUID(),
+            type: "mcq",
+            lang,
+            question: x.question || "",
+            choices: (x.choices && x.choices.length>=3) ? x.choices
+              : (lang==="ar"?["خيار 1","خيار 2","خيار 3","خيار 4"]:["Choice A","Choice B","Choice C","Choice D"]),
+            correct_index: (typeof x.correct_index === "number") ? x.correct_index : 0,
+            explanation: x.explanation || ""
+          };
+        } else {
+          return {
+            id: crypto.randomUUID(),
+            type: "short",
+            lang,
+            question: x.question || "",
+            answer: x.answer || "",
+            explanation: x.explanation || ""
+          };
+        }
+      });
+      refresh();
+      toast(`Generated ${state.questions.length} questions`,"success");
+    } else {
+      state.questions = localGenerate({ title, qtype, difficulty, max, lang });
+      refresh();
+    }
+  }catch(err){
+    console.error(err);
+    toast("Server unreachable — using local generator.","warn");
+    state.questions = localGenerate({ title, qtype, difficulty, max, lang });
+    refresh();
+  }finally{
+    textSpan.textContent = originalText;
+    els.generate.removeAttribute("disabled");
+  }
+}
+
+/* ================== Events ================== */
+els.generate.onclick = generate;
+els.exportPdf.onclick = exportPDF;
+els.addOne.onclick = ()=>{ state.questions.push(blankQuestion(els.qtype.value, els.lang.value)); refresh(); toast("Added a blank question","success"); };
+els.clearAll.onclick = ()=>{ if(confirm("Clear all questions?")){ state.questions = []; refresh(); toast("Cleared","danger"); } };
+
+document.addEventListener("keydown", (e)=>{
+  if(e.target.matches("input,textarea,select")) return;
+  if(e.key.toLowerCase()==="g") generate();
+  if(e.key.toLowerCase()==="a"){ state.questions.push(blankQuestion(els.qtype.value, els.lang.value)); refresh(); }
+});
+
+refresh();
+</script>
+</body>
+</html>
