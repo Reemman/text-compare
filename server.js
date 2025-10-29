@@ -198,6 +198,7 @@ app.post("/api/generate", async (req, res) => {
 //     - يسمح بالتعداد فقط في أقسام Key Points / Implementation
 //     - فلتر احتياطي يحوّل التعداد الزائد إلى فقرات
 // ---------------------------------------------------------------------
+// ================= 5) OpenAI: Presentation (title-only + APA refs) =================
 app.post("/api/presentation", async (req, res) => {
   try {
     if (!openai) return res.status(500).json({ ok: false, error: "OPENAI_API_KEY is missing" });
@@ -206,16 +207,6 @@ app.post("/api/presentation", async (req, res) => {
       topic = "",
       lang = "en",
       style = "paragraphs-first",
-      structure = [
-        "Title",
-        "Introduction",
-        "Body",
-        "Key Points (optional)",
-        "Implementation (optional)",
-        "Challenges (optional)",
-        "Future Outlook (optional)",
-        "Conclusion"
-      ],
       bulletsPerSlide = 4,
       maxSlides = 10
     } = req.body || {};
@@ -225,39 +216,61 @@ app.post("/api/presentation", async (req, res) => {
 
     const system = `
 You are a senior presentation writer. Write in ${lang}.
-Output PLAIN TEXT only (no markdown fences, no code blocks).
-Use these headings exactly if relevant:
-${structure.join("\n")}
-Rules:
-- "Introduction", "Challenges", "Future Outlook", "Conclusion": write PARAGRAPHS (3–5 sentences each).
-- "Body": write paragraphs; you may include one SHORT bulleted list if really needed.
-- Use bullet points ONLY inside sections named "Key Points" or "Implementation" or "Steps".
-- Never start the whole output with bullets. Start with a Title line, then an "Introduction" paragraph.
-- Keep sentences concise and slide-friendly.`;
+Return PLAIN TEXT only (no code fences, no markdown).
+Structure & rules:
+- First line MUST be the final presentation title itself (NO 'Title:' label, no prefixes).
+- Use clear section headings on their own lines exactly: 
+Introduction
+Body
+Key Points (optional)
+Implementation (optional)
+Challenges (optional)
+Future Outlook (optional)
+Conclusion
+References
+- Write paragraphs (3–5 sentences) for Introduction, Challenges, Future Outlook, Conclusion.
+- "Body" should be paragraphs; you may include ONE short bulleted list only if truly needed.
+- Use bullet points ONLY inside "Key Points" or "Implementation" (keep each bullet short).
+- End with a heading "References" and list 3–6 APA 7th style citations relevant to the topic, 
+  one citation per line, plain text (no numbering or bullets).
+- Keep sentences concise and slide-friendly.
+`;
 
     const user = `
 Topic: "${topic}"
 Max slides: ${maxSlides}, Max bullets per slide: ${bulletsPerSlide}.
-Write paragraphs first. Only add bullets in "Key Points / Implementation / Steps" if necessary.
-Return plain text with headings on their own lines.`;
+Write paragraphs first. Only add bullets in "Key Points / Implementation" if necessary.
+Remember: the FIRST LINE is JUST the title text (no 'Title:' label).
+Finish with a "References" section in APA 7th style.
+`;
 
     const r = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       temperature: 0.5,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: user }
+        { role: "user",  content: user }
       ]
     });
 
     let aiText = (r.choices?.[0]?.message?.content || "").trim();
 
-    // Fallback: إذا خرج تعداد زائد، نحوله لفقرات
+    // --- تنظيف سريع: لو بدأ بـ "Title:" احذفها ---
+    aiText = stripTitleLabel(aiText);
+
+    // --- لو خرج تعداد كثير، حوّله لفقرات (احتياطي) ---
     if (mustParagraph) {
       const lines = aiText.split(/\r?\n/);
       const bulletCount = lines.filter(l => /^\s*([\-\•\*]|\d+[\.\-\)])\s+/.test(l)).length;
       if (bulletCount / Math.max(lines.length, 1) > 0.5) {
         aiText = bulletsToParagraphs(aiText);
+      }
+    }
+
+    // --- احتياطي: تأكّد وجود "References" عنواناً في النهاية ---
+    if (!/\n?References\s*$/im.test(aiText) && !/^References\s*$/im.test(aiText)) {
+      if (!/^\s*References\s*$/m.test(aiText)) {
+        aiText += `\n\nReferences\n`; // سيملؤها الموديل عادة؛ هذا مجرد عنوان احتياطي
       }
     }
 
@@ -268,7 +281,14 @@ Return plain text with headings on their own lines.`;
   }
 });
 
-// ===== Helper: تحويل التعداد لفقرات وجمل قصيرة =====
+// ===== Helpers =====
+function stripTitleLabel(text) {
+  const lines = text.split(/\r?\n/);
+  if (!lines.length) return text;
+  lines[0] = lines[0].replace(/^\s*(title|عنوان)\s*[:\-]\s*/i, "").trim();
+  return lines.join("\n").trim();
+}
+
 function bulletsToParagraphs(text) {
   const lines = text.split(/\r?\n/);
   const out = [];
@@ -279,7 +299,6 @@ function bulletsToParagraphs(text) {
 
   const flush = () => {
     if (!buf.length) return;
-    // دمج العناصر في فقرة واحدة مختصرة
     const paragraph = buf.map(strip).join("; ") + ".";
     out.push(paragraph);
     buf = [];
